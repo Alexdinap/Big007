@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: f7da5774234ffdc4b81bda9e2dd760fc
+  - enabled: 1
+    path: Assets/Scenes/HostMenu.unity
+    guid: 4aabb1d1045cff640a810d1c2b497a6e
+  - enabled: 1
+    path: Assets/Scenes/JoinMenu.unity
+    guid: a7dce6f32b23bd540b7a2f2b92c31137
+  - enabled: 1
+    path: Assets/Scenes/Lobby.unity
+    guid: abd10135638eb7f4db3f039e52d49904
+  - enabled: 1
+    path: Assets/Scenes/Partita.unity
+    guid: 00029296c55ab2d4f8f0e6d75b95d93a
+  m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 29daa59ba28b4874da949bce0c756d79, type: 2}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+    com.unity.localization.settings: {fileID: 11400000, guid: d112a96b8bbf9fd439a42392dec9881d, type: 2}
+  m_UseUCBPForAssetBundles: 0

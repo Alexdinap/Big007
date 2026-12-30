@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: UI_Languages_es
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: es
+  m_SharedData: {fileID: 11400000, guid: dcbc6602abc29ec429a971cc9ca328ca, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1762815959040
+    m_Localized: Ajustes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1755064885248
+    m_Localized: Unirse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1759728951296
+    m_Localized: Salir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3453711867904
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3462092087296
+    m_Localized: "M\xFAsica"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3466106036224
+    m_Localized: "Vibraci\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3589024309248
+    m_Localized: Cuenta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11306946322432
+    m_Localized: Crear partida
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5139100718379008
+    m_Localized: "Espa\xF1ol "
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6198684576952320
+    m_Localized: Volumen maestro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6199434115854336
+    m_Localized: "Volumen de la m\xFAsica"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6199921376538624
+    m_Localized: Volumen de efectos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6200365112930304
+    m_Localized: "Tama\xF1o de texto"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6200703870087168
+    m_Localized: "Peque\xF1o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6201995669581824
+    m_Localized: Mediano
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6202039789465600
+    m_Localized: Grande
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6202653202231296
+    m_Localized: Alto contraste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6241564427333632
+    m_Localized: Interfaz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6249220021989376
+    m_Localized: "Dimensi\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6250728700555264
+    m_Localized: Efectos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 185317253120
+    m_Localized: Nombre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6546912811986944
+    m_Localized: Nombre de usuario
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

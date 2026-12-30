@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: UI_Languages Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: UI_Languages
+  m_TableCollectionNameGuidString: dcbc6602abc29ec429a971cc9ca328ca
+  m_Entries:
+  - m_Id: 6540212675588096
+    m_Key: Menu_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 185317253120
+    m_Key: 'Name
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6546912811986944
+    m_Key: Username
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11306946322432
+    m_Key: MM_Host
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1755064885248
+    m_Key: MM_Join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1759728951296
+    m_Key: MM_Quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1762815959040
+    m_Key: MM_Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3453711867904
+    m_Key: Set_Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3462092087296
+    m_Key: Set_Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3466106036224
+    m_Key: Set_Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3589024309248
+    m_Key: Accont
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5139100718379008
+    m_Key: Lang
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6198684576952320
+    m_Key: MasterVol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6199434115854336
+    m_Key: MusicVol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6199921376538624
+    m_Key: EffectVol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6200365112930304
+    m_Key: FontSize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6200703870087168
+    m_Key: Small
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6201995669581824
+    m_Key: Medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6202039789465600
+    m_Key: Big
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6202653202231296
+    m_Key: HighContr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6241564427333632
+    m_Key: UI
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6249220021989376
+    m_Key: Dimension
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6250728700555264
+    m_Key: Effects
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 90256944473571328
+  references:
+    version: 2
+    RefIds:
+    - rid: 90256944473571328
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1775807735659

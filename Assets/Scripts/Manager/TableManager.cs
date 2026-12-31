@@ -14,7 +14,7 @@ public class TableManager : MonoBehaviour
 
     public string localPlayerId;
     public string currentTurnPlayerId;
-    //public BulletLineUI bulletLine;
+    public BulletLineUI bulletLine;
 
     public Action<PlayerData> OnPlayerSelected;
 
@@ -74,9 +74,9 @@ public class TableManager : MonoBehaviour
         int othersCount = count - 1;
         if (othersCount <= 0) return;
 
-        float maxWidth = Mathf.Lerp(400f, 1400f, Mathf.InverseLerp(2, 15, count));
+        float maxWidth = Mathf.Lerp(400f, 1500f, Mathf.InverseLerp(2, 20, count));
         float spacing = maxWidth / Mathf.Max(othersCount - 1, 1);
-        float curveAmount = Mathf.Lerp(40f, 140f, Mathf.InverseLerp(2, 15, count));
+        float curveAmount = Mathf.Lerp(30f, 110f, Mathf.InverseLerp(2, 20, count));
 
         int visualSlot = 0;
 
@@ -106,7 +106,7 @@ public class TableManager : MonoBehaviour
             float tilt = centered * -25f;
             rt.rotation = Quaternion.Euler(0, 0, tilt);
 
-            float globalScale = Mathf.Lerp(1.2f, 0.6f, Mathf.InverseLerp(2, 15, count));
+            float globalScale = Mathf.Lerp(1.05f, 0.34f, Mathf.InverseLerp(3, 20, count));
             float perspectiveScale = 1f - Mathf.Abs(centered) * 0.2f;
             rt.localScale = Vector3.one * (globalScale * perspectiveScale);
 
@@ -126,8 +126,6 @@ public class TableManager : MonoBehaviour
 
     public void PlayShoot(string shooterId, string targetId)
     {
-        //if (bulletLine == null) return;
-
         RectTransform shooterRT = null;
         RectTransform targetRT = null;
 
@@ -148,14 +146,45 @@ public class TableManager : MonoBehaviour
             Vector3 start = shooterRT.position;
             Vector3 end = targetRT.position;
 
-            //bulletLine.Shoot(start, end);
+            if (bulletLine != null)
+                bulletLine.Shoot(start, end);
 
-            PlayerUI ui = targetRT.GetComponent<PlayerUI>();
+            PlayerUI shooterUI = shooterRT.GetComponent<PlayerUI>();
+            PlayerUI targetUI = targetRT.GetComponent<PlayerUI>();
 
-            // ✅ NON far partire coroutine se è disattivo
-            if (ui != null && ui.gameObject.activeInHierarchy)
+            if (shooterUI != null && shooterUI.gameObject.activeInHierarchy)
+                shooterUI.PlayShootEffect();
+
+            if (targetUI != null && targetUI.gameObject.activeInHierarchy)
+                targetUI.PlayHitEffect();
+        }
+    }
+
+    public void PlayProtect(string targetId)
+    {
+        for (int i = 0; i < orderedPlayers.Count; i++)
+        {
+            if (orderedPlayers[i].playerId == targetId)
             {
-                ui.PlayShootEffect();
+                PlayerUI ui = playerUIs[i].GetComponent<PlayerUI>();
+                if (ui != null && ui.gameObject.activeInHierarchy)
+                    ui.PlayProtectEffect();
+                break;
+            }
+        }
+
+    }
+
+    public void PlayClick(string shooterId)
+    {
+        for (int i = 0; i < orderedPlayers.Count; i++)
+        {
+            if (orderedPlayers[i].playerId == shooterId)
+            {
+                PlayerUI ui = playerUIs[i].GetComponent<PlayerUI>();
+                if (ui != null)
+                    ui.PlayClickEffect();
+                break;
             }
         }
     }

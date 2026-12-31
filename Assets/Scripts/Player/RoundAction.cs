@@ -3,7 +3,8 @@ public enum ActionType
     None,
     Protect,
     Reload,
-    Shoot
+    Shoot,
+    Stall
 }
 
 public class RoundAction

@@ -61,6 +61,7 @@ public class GameManager : MonoBehaviour
 
         int randomGunHolder = UnityEngine.Random.Range(0, players.Count);
         GiveGunTo(randomGunHolder);
+        players[randomGunHolder].ammoBase = MatchSettings.initialAmmoWithGun;
 
         ui = FindFirstObjectByType<UIManager>(UnityEngine.FindObjectsInactive.Include);
 
@@ -97,7 +98,10 @@ public class GameManager : MonoBehaviour
             hasGun = false,
             ammoExtra = 0,
             ammoBase = 0,
-            reloadProgress = 0
+            reloadProgress = 0,
+            lives = MatchSettings.startingLives,
+            consecutiveProtects = 0,
+            inStall = false
         });
     }
 
@@ -118,7 +122,7 @@ public class GameManager : MonoBehaviour
 
     public void BeginRound()
     {
-        ui.ClearActionInfo();
+        ui?.ClearActionInfo();
 
         actions.Clear();
         choosingPhase = true;
@@ -133,6 +137,9 @@ public class GameManager : MonoBehaviour
         tableManager.currentTurnPlayerId = players[currentGunHolder].playerId;
         tableManager.Initialize(players, localPlayerId);
 
+        if (ammoUI)
+            ammoUI.UpdateAmmo(players.Find(p => p.playerId == localPlayerId));
+
     }
 
 
@@ -145,6 +152,22 @@ public class GameManager : MonoBehaviour
         var human = players[humanPlayerId];
         if (!human.isAlive || !choosingPhase) return;
 
+        int ammo = human.ammoBase + human.ammoExtra;
+        if (!human.hasGun && ammo >= MatchSettings.maxAmmo &&
+            human.consecutiveProtects >= MatchSettings.maxConsecutiveProtects)
+        {
+            actions.RemoveAll(a => a.playerId == humanPlayerId);
+            actions.Add(new RoundAction
+            {
+                playerId = humanPlayerId,
+                action = ActionType.Stall,
+                targetId = -1
+            });
+            human.inStall = true;
+            ui?.ShowActionInfo("STALLO: protezione temporaneamente bloccata");
+            return;
+        }
+
         if (human.hasGun)
         {
             if (type != ActionType.Shoot)
@@ -153,11 +176,13 @@ public class GameManager : MonoBehaviour
                 return;
             }
 
-            if (!IsValidTarget(target))
+            if (ammo > 0 && !IsValidTarget(target))
             {
                 Debug.LogWarning("Target non valido.");
                 return;
             }
+
+            target = ammo > 0 ? target : -1;
         }
         else
         {
@@ -211,28 +236,39 @@ public class GameManager : MonoBehaviour
 
             int ammo = bot.ammoBase + bot.ammoExtra;
 
-            if (bot.hasGun && ammo > 0)
+            if (bot.inStall)
             {
-                a.action = ActionType.Shoot;
-
-                var target = players
-                    .Where(p => p.isAlive && p.id != bot.id)
-                    .OrderBy(x => UnityEngine.Random.value)
-                    .First();
-
-                a.targetId = target.id;
+                bot.inStall = false;
+                bot.consecutiveProtects = 0;
+                a.action = ActionType.Stall;
+            }
+            else if (bot.hasGun)
+            {
+                a.action = ammo > 0 ? ActionType.Shoot : ActionType.Shoot;
+                var targets = players.Where(p => p.isAlive && p.id != bot.id).ToList();
+                if (targets.Count > 0)
+                    a.targetId = targets[UnityEngine.Random.Range(0, targets.Count)].id;
+            }
+            else if (ammo >= MatchSettings.maxAmmo &&
+                     bot.consecutiveProtects >= MatchSettings.maxConsecutiveProtects)
+            {
+                bot.inStall = true;
+                a.action = ActionType.Stall;
             }
             else
             {
-                // ✅ se non ha ammo → NON spara
-                if (ammo < 5)
+                if (ammo < MatchSettings.maxAmmo)
                 {
-                    a.action = ActionType.Reload;
+                    a.action = UnityEngine.Random.value < 0.35f && bot.consecutiveProtects > 0
+                        ? ActionType.Protect
+                        : ActionType.Reload;
                 }
                 else
                 {
-                    bool protect = UnityEngine.Random.value < 0.5f;
-                    a.action = protect ? ActionType.Protect : ActionType.Reload;
+                    a.action = bot.consecutiveProtects < MatchSettings.maxConsecutiveProtects &&
+                               UnityEngine.Random.value < 0.5f
+                        ? ActionType.Protect
+                        : ActionType.Reload;
                 }
 
                 a.targetId = -1;
@@ -249,84 +285,84 @@ public class GameManager : MonoBehaviour
 
     void ResolveTurn()
     {
-        var shot = actions.FirstOrDefault(a => a.action == ActionType.Shoot);
-        
-        if (shot != null)
+        foreach (var p in players.Where(p => p.isAlive))
+        {
+            var action = actions.FirstOrDefault(a => a.playerId == p.id);
+            if (action == null)
+                continue;
+
+            p.consecutiveProtects = action.action == ActionType.Protect
+                ? p.consecutiveProtects + 1
+                : 0;
+        }
+
+        var shots = actions.Where(a => a.action == ActionType.Shoot).ToList();
+        foreach (var shot in shots)
         {
             var shooter = players.FirstOrDefault(p => p.id == shot.playerId);
-            var target  = players.FirstOrDefault(p => p.id == shot.targetId);
+            if (shooter == null || !shooter.isAlive)
+                continue;
 
-            if (shooter == null || target == null)
+            int ammo = shooter.ammoBase + shooter.ammoExtra;
+            if (ammo <= 0)
             {
-                Debug.LogError("Shooter o Target null!");
-                return;
+                tableManager.PlayClick(shooter.playerId);
+                ui?.ShowActionInfo($"{shooter.playerName}: CLICK!");
+                Debug.Log($"[CLICK A VUOTO] {shooter.playerName}");
+                continue;
             }
 
-            int shooterAmmo = shooter.ammoBase + shooter.ammoExtra;
+            var target = players.FirstOrDefault(p => p.id == shot.targetId);
+            if (target == null || !target.isAlive)
+                continue;
 
-            // ✅ se non ha ammo → niente sparo
-            if (shooterAmmo <= 0)
-            {
-                ui.ShowActionInfo($"{shooter.playerName} ha premuto il grilletto... ma è scarico!");
-                return;
-            }
+            if (shooter.ammoExtra > 0)
+                shooter.ammoExtra--;
+            else
+                shooter.ammoBase--;
 
-            // ✅ animazione sparo
             tableManager.PlayShoot(shooter.playerId, target.playerId);
 
-            if (shooter.isAlive && target.isAlive)
+            var targetAction = actions.FirstOrDefault(a => a.playerId == target.id);
+            if (targetAction != null && targetAction.action == ActionType.Protect)
             {
-                // ✅ consuma 1 proiettile
-                if (shooter.ammoExtra > 0)
-                    shooter.ammoExtra--;
-                else if (shooter.ammoBase > 0)
-                    shooter.ammoBase--;
-
-                var defAction = actions.FirstOrDefault(a => a.playerId == target.id);
-
-                // PROTEZIONE
-                if (defAction != null && defAction.action == ActionType.Protect)
+                targetAction.protectedSuccessfully = true;
+                tableManager.PlayProtect(target.playerId);
+                ui?.ShowActionInfo($"{target.playerName} ha parato il colpo!");
+            }
+            else
+            {
+                target.lives = Mathf.Max(0, target.lives - 1);
+                if (target.lives <= 0)
                 {
-                    defAction.protectedSuccessfully = true;
-                    ui.ShowActionInfo($"{target.playerName} ha parato il colpo!");
+                    target.isAlive = false;
+                    ui?.ShowActionInfo($"{target.playerName} è stato eliminato!");
+
+                    if (target.playerId == localPlayerId)
+                        ui?.ShowDeathScreen();
                 }
                 else
                 {
-                    // IL COLPO PASSA
-                    target.isAlive = false;
-                    ui.ShowActionInfo($"{target.playerName} è stato eliminato!");
-
-                    /*
-                    if (target.playerId == localPlayerId)
-                        ui.ShowDeathScreen();
-                    */
+                    ui?.ShowActionInfo($"{target.playerName} perde una vita ({target.lives} rimaste)");
                 }
             }
         }
-        else
+
+        foreach (var a in actions.Where(a => a.action == ActionType.Reload))
         {
-            // NESSUNO HA SPARATO
-            ui.ShowActionInfo("Nessuno ha sparato.");
+            var p = players.FirstOrDefault(x => x.id == a.playerId);
+            if (p == null || !p.isAlive) continue;
+
+            int currentAmmo = p.ammoBase + p.ammoExtra;
+            if (currentAmmo < MatchSettings.maxAmmo)
+                p.ammoExtra++;
         }
 
-        // RICARICA
-        foreach (var a in actions)
+        foreach (var a in actions.Where(a => a.action == ActionType.Stall))
         {
-            if (a.action == ActionType.Reload)
-            {
-                var p = players[a.playerId];
-                if (!p.isAlive) continue;
-
-                p.reloadProgress++;
-
-                
-                int currentAmmo = p.ammoBase + p.ammoExtra;
-
-                if (currentAmmo < 5)
-                {
-                    p.ammoExtra++;
-                }
-            }
+            var p = players.FirstOrDefault(x => x.id == a.playerId);
+            if (p != null)
+                p.inStall = true;
         }
 
         PassGunToNextAlive();
@@ -336,13 +372,34 @@ public class GameManager : MonoBehaviour
             BeginRound();
 
         var localPlayer = players.Find(p => p.playerId == localPlayerId);
+        if (localPlayer == null)
+        {
+            Debug.LogError($"ResolveTurn: local player '{localPlayerId}' non trovato.");
+            return;
+        }
+
+        if (ammoUI == null)
+        {
+            Debug.LogError("ResolveTurn: AmmoUI non assegnato nell'Inspector.");
+            return;
+        }
+
         ammoUI.UpdateAmmo(localPlayer);
     }
 
     void PassGunToNextAlive()
     {
-        int i = currentGunHolder;
+        var alive = players.Where(p => p.isAlive).ToList();
+        if (alive.Count == 0) return;
 
+        if (MatchSettings.randomGunPass && alive.Count > 1)
+        {
+            var candidates = alive.Where(p => p.id != currentGunHolder).ToList();
+            GiveGunTo(candidates[UnityEngine.Random.Range(0, candidates.Count)].id);
+            return;
+        }
+
+        int i = currentGunHolder;
         do
         {
             i = (i + 1) % players.Count;
@@ -432,6 +489,13 @@ public class GameManager : MonoBehaviour
 
     void OnPlayerClicked(PlayerData target)
     {
+        var human = players.FirstOrDefault(p => p.id == humanPlayerId);
+        if (human == null || !human.isAlive || !human.hasGun)
+            return;
+
+        if (!choosingPhase)
+            return;
+
         // non puoi selezionare te stesso
         if (target.id == humanPlayerId)
             return;

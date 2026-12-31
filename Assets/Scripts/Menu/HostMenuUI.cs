@@ -22,10 +22,26 @@ public class HostMenuUI : MonoBehaviour
 
     public TMP_Text sliderValueLabel;
     public Slider totalPlayersSlider;
+    public TMP_Text livesValueLabel;
+    public Slider livesSlider;
+    public Toggle randomGunPassToggle;
+    public TMP_Text randomGunPassLabel;
 
 
     void Start()
     {
+        if (totalPlayersSlider)
+        {
+            totalPlayersSlider.minValue = minPlayers;
+            totalPlayersSlider.maxValue = 20;
+        }
+
+        if (livesSlider)
+        {
+            livesSlider.minValue = 1;
+            livesSlider.maxValue = 5;
+        }
+
         UpdateUI();
     }
 
@@ -43,6 +59,18 @@ public class HostMenuUI : MonoBehaviour
             botCount = maxBotsAllowed;
 
         UpdateUI();
+    }
+
+    public void SetStartingLives(float value)
+    {
+        if (livesValueLabel)
+            livesValueLabel.text = Mathf.RoundToInt(value).ToString();
+    }
+
+    public void SetRandomGunPass(bool value)
+    {
+        if (randomGunPassLabel)
+            randomGunPassLabel.text = value ? "Passaggio pistola: casuale" : "Passaggio pistola: orario";
     }
 
     public void AddBot()
@@ -79,6 +107,12 @@ public class HostMenuUI : MonoBehaviour
         MatchSettings.totalSlots = totalSlots;
         MatchSettings.botCount = botCount;
         MatchSettings.roomPassword = passwordInput.text;
+        MatchSettings.startingLives = livesSlider
+            ? Mathf.RoundToInt(livesSlider.value)
+            : 1;
+        MatchSettings.randomGunPass = randomGunPassToggle
+            ? randomGunPassToggle.isOn
+            : false;
 
         SceneManager.LoadScene("Lobby");
     }

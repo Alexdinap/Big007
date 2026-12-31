@@ -17,6 +17,7 @@ public class UIManager : MonoBehaviour
     [Header("Labels")]
     public TextMeshProUGUI gunHolderLabel;
     public TextMeshProUGUI actionInfoLabel;
+    public GameObject actionInfoPanel;
 
     [Header("Popup")]
     public GameObject popupPanel;
@@ -30,6 +31,8 @@ public class UIManager : MonoBehaviour
 
     [Header("TimerBar")]
     public Image timerBar;
+    public TMP_Text timerText;
+    public TMP_Text protectStatusText;
 
     [Header("Reference")]
     public GameManager gameManager;
@@ -37,7 +40,8 @@ public class UIManager : MonoBehaviour
     [Header("Shoot Selection")]
     public int pendingTargetId = -1;
 
-    //public GameObject DeathPanel;
+    [Header("Death Panel")]
+    public GameObject DeathPanel;
 
 
     // --------------------------------------------------------------
@@ -50,23 +54,28 @@ public class UIManager : MonoBehaviour
 
         if (!shootList)
             shootList = FindFirstObjectByType<ShootTargetListUI>(UnityEngine.FindObjectsInactive.Include);
+
+        if (!DeathPanel)
+        {
+            DeathPanel = UnityEngine.Object.FindObjectsByType<Transform>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None)
+                .Select(transform => transform.gameObject)
+                .FirstOrDefault(go => go.name == "DeathPanel" && go.scene.IsValid());
+
+            if (!DeathPanel)
+                Debug.LogError("UIManager: DeathPanel non trovato nella scena.");
+        }
     }
 
     void Start()
     {
-        if (btnProtect) btnProtect.onClick.AddListener(OnProtect);
-        if (btnReload) btnReload.onClick.AddListener(OnReload);
-        if (btnShoot) btnShoot.onClick.AddListener(OnShoot);
-        if (btnRestart) btnRestart.onClick.AddListener(RestartGame);
-        if (btnExit) btnExit.onClick.AddListener(ExitGame);
-        
         if (popupPanel) popupPanel.SetActive(false);
         if (actionInfoLabel) actionInfoLabel.text = "";
+        if (actionInfoPanel) actionInfoPanel.SetActive(false);
 
         if (shootList != null)
             shootList.gameObject.SetActive(false);
         
-        //DeathPanel.SetActive(false);
+        if (DeathPanel) DeathPanel.SetActive(false);
     }
 
 
@@ -81,9 +90,14 @@ public class UIManager : MonoBehaviour
 
         var human = gameManager.players[gameManager.humanPlayerId];
 
+        if (actionInfoLabel && !human.hasGun)
+            actionInfoLabel.text = "";
+
         var gunHolder = gameManager.players.FirstOrDefault(p => p.hasGun);
-        if (gunHolderLabel)
-            gunHolderLabel.text = gunHolder.playerName + " ha la pistola";  
+        if (gunHolderLabel && gunHolder != null)
+            gunHolderLabel.text = gunHolder.playerName == "Tu"
+                ? "Tu hai la pistola"
+                : gunHolder.playerName + " ha la pistola";
 
         if (!human.isAlive)
         {
@@ -100,6 +114,9 @@ public class UIManager : MonoBehaviour
             Safe(btnProtect, false);
             Safe(btnReload, false);
 
+            if (btnShoot)
+                btnShoot.interactable = true;
+
             if (!shootList.gameObject.activeSelf)
                 OpenShootTargetsPanel();
         }
@@ -109,11 +126,36 @@ public class UIManager : MonoBehaviour
             Safe(btnProtect, true);
             Safe(btnReload, true);
 
+            bool stalling = human.inStall ||
+                            (human.ammoBase + human.ammoExtra >= MatchSettings.maxAmmo &&
+                             human.consecutiveProtects >= MatchSettings.maxConsecutiveProtects);
+            if (btnProtect) btnProtect.interactable = !stalling;
+            if (btnReload) btnReload.interactable = !stalling;
+
             CloseShootTargetsPanel();
         }
 
+        float timer01 = gameManager.GetTimer01();
         if (timerBar)
-            timerBar.fillAmount = gameManager.GetTimer01();
+        {
+            timerBar.fillAmount = timer01;
+            timerBar.transform.SetAsLastSibling();
+            timerBar.color = timer01 <= 0.30f
+                ? new Color(0.851f, 0.255f, 0.231f, 1f)
+                : new Color(0.910f, 0.714f, 0.294f, 1f);
+        }
+
+        if (timerText)
+            timerText.text = Mathf.CeilToInt(gameManager.GetTimerRaw()).ToString("0") + "s";
+
+        if (protectStatusText)
+        {
+            var local = gameManager.players.FirstOrDefault(p => p.playerId == gameManager.localPlayerId);
+            if (local != null)
+                protectStatusText.text = local.inStall
+                    ? "STALLO"
+                    : $"Scudo {local.consecutiveProtects}/{MatchSettings.maxConsecutiveProtects}";
+        }
     }
 
 
@@ -131,9 +173,10 @@ public class UIManager : MonoBehaviour
         shootList.transform.SetAsLastSibling();
 
         RectTransform rt = shootList.transform as RectTransform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 1);
-        rt.anchoredPosition = new Vector2(-20f, -20f);
-        rt.sizeDelta = new Vector2(320f, 400f);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, 240f);
+        rt.sizeDelta = new Vector2(650f, 250f);
 
         StartCoroutine(OpenAndRefreshTargetsNextFrame());
     }
@@ -157,6 +200,13 @@ public class UIManager : MonoBehaviour
     // --------------------------------------------------------------
     public void SetPendingTarget(int id)
     {
+        var human = gameManager.players[gameManager.humanPlayerId];
+        if (!human.hasGun)
+        {
+            pendingTargetId = -1;
+            return;
+        }
+
         pendingTargetId = id;
 
         ShowActionInfo($"Bersaglio selezionato: {gameManager.players[id].playerName}. Premi SPARA per confermare.");
@@ -198,7 +248,8 @@ public class UIManager : MonoBehaviour
             return;
         }
 
-        if (pendingTargetId < 0)
+        int ammo = human.ammoBase + human.ammoExtra;
+        if (ammo > 0 && pendingTargetId < 0)
         {
             ShowActionInfo("Seleziona prima un bersaglio!");
             OpenShootTargetsPanel();
@@ -217,7 +268,7 @@ public class UIManager : MonoBehaviour
 
     public void ExitGame()
     {
-        SceneManager.LoadScene("MainMenuScene");    
+        SceneManager.LoadScene("MainMenu");
     }
 
     // --------------------------------------------------------------
@@ -247,12 +298,16 @@ public class UIManager : MonoBehaviour
     {
         if (actionInfoLabel)
             actionInfoLabel.text = msg;
+        if (actionInfoPanel)
+            actionInfoPanel.SetActive(!string.IsNullOrWhiteSpace(msg));
     }
 
     public void ClearActionInfo()
     {
         if (actionInfoLabel)
             actionInfoLabel.text = "";
+        if (actionInfoPanel)
+            actionInfoPanel.SetActive(false);
     }
 
 
@@ -263,7 +318,7 @@ public class UIManager : MonoBehaviour
     {
         if (b != null) b.gameObject.SetActive(s);
     }
-    /*public void ShowDeathScreen()
+    public void ShowDeathScreen()
     {
         Debug.Log("SHOW DEATH PANEL");
 
@@ -276,11 +331,14 @@ public class UIManager : MonoBehaviour
         DeathPanel.SetActive(true);
         DeathPanel.transform.SetAsLastSibling();
 
+        if (btnRestart) btnRestart.gameObject.SetActive(true);
+        if (btnExit) btnExit.gameObject.SetActive(true);
+
         // sicurezza visiva
         DeathPanel.transform.localScale = Vector3.one;
 
         CanvasGroup cg = DeathPanel.GetComponent<CanvasGroup>();
         if (cg != null)
             cg.alpha = 1f;
-    }*/
+    }
 }

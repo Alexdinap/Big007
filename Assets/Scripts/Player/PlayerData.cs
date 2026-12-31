@@ -11,6 +11,9 @@ public class PlayerData
     public int ammoBase = 0;
     public int ammoExtra = 0;
     public int reloadProgress = 0;
+    public int lives = 1;
+    public int consecutiveProtects = 0;
+    public bool inStall = false;
 
     public int savePoints = 0;
 

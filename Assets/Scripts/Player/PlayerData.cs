@@ -14,6 +14,7 @@ public class PlayerData
     public int lives = 1;
     public int consecutiveProtects = 0;
     public bool inStall = false;
+    public string lastTurnStatus = "In attesa";
 
     public int savePoints = 0;
 

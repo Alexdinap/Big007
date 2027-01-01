@@ -13,6 +13,7 @@ public class PlayerListUI : MonoBehaviour
     [Header("List Root")]
     public RectTransform contentRoot;           // Content della ScrollView
     public PlayerItemView playerItemPrefab;     // Prefab NUOVO
+    public TMP_Text headerText;
 
     private readonly Dictionary<int, PlayerItemView> _items = new();
     private int pendingTargetId = -1;
@@ -48,7 +49,7 @@ public class PlayerListUI : MonoBehaviour
             var item = Instantiate(playerItemPrefab, contentRoot);
             item.name = $"PlayerItem_{p.id}";
             item.SetData(p.playerName, p.isAlive, p.hasGun,
-                p.isAlive ? "Vivo" : "Eliminato",
+                p.isAlive ? p.lastTurnStatus : "Eliminato",
                 p.lives, p.ammoBase + p.ammoExtra,
                 MatchSettings.publicAmmo, p.id == gameManager.humanPlayerId,
                 p.id, SelectTarget);
@@ -64,13 +65,23 @@ public class PlayerListUI : MonoBehaviour
         RefreshList(); // semplice, puoi ottimizzare a evento più avanti
     }
 
+    private void OnDestroy()
+    {
+        StopAllCoroutines();
+    }
+
     private void RefreshList()
     {
+        int alive = gameManager.players.Count(p => p.isAlive);
+        int turn = Mathf.Max(1, gameManager.TurnNumber);
+        if (headerText)
+            headerText.text = $"Partita • Turno {turn} • Vivi: {alive}/{gameManager.players.Count}";
+
         foreach (var p in gameManager.players)
         {
             if (!_items.TryGetValue(p.id, out var view)) continue;
 
-            string status = p.isAlive ? "Vivo" : "Eliminato";
+            string status = p.isAlive ? p.lastTurnStatus : "Eliminato";
             view.SetData(p.playerName, p.isAlive, p.hasGun, status,
                 p.lives, p.ammoBase + p.ammoExtra,
                 MatchSettings.publicAmmo, p.id == gameManager.humanPlayerId,

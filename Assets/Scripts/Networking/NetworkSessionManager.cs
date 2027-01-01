@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -14,6 +15,7 @@ public sealed class NetworkSessionManager : MonoBehaviour
     public NetworkManager NetworkManager { get; private set; }
     public UnityTransport Transport { get; private set; }
     public bool IsRunning => NetworkManager != null && NetworkManager.IsListening;
+    public event Action<string> HostConnectionLost;
 
     private void Awake()
     {
@@ -40,6 +42,7 @@ public sealed class NetworkSessionManager : MonoBehaviour
         {
             EnsureNetworkManager();
             ConfigureLan("0.0.0.0", port);
+            ConfigureApproval(MatchSettings.roomPassword);
             bool started = NetworkManager.StartHost();
             SessionStateChanged?.Invoke(started);
             if (!started)
@@ -53,12 +56,13 @@ public sealed class NetworkSessionManager : MonoBehaviour
         }
     }
 
-    public bool StartLanClient(string address, ushort port = 7777)
+    public bool StartLanClient(string address, ushort port = 7777, string password = null)
     {
         try
         {
             EnsureNetworkManager();
             ConfigureLan(address, port);
+            NetworkManager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(password ?? string.Empty);
             bool started = NetworkManager.StartClient();
             SessionStateChanged?.Invoke(started);
             if (!started)
@@ -79,6 +83,7 @@ public sealed class NetworkSessionManager : MonoBehaviour
         {
             EnsureNetworkManager();
             Transport.SetHostRelayData(ipv4Address, port, allocationId, key, connectionData, isSecure);
+            ConfigureApproval(MatchSettings.roomPassword);
             bool started = NetworkManager.StartHost();
             SessionStateChanged?.Invoke(started);
             if (!started)
@@ -93,13 +98,15 @@ public sealed class NetworkSessionManager : MonoBehaviour
     }
 
     public bool StartRelayClient(string ipv4Address, ushort port, byte[] allocationId,
-        byte[] key, byte[] connectionData, byte[] hostConnectionData, bool isSecure = false)
+        byte[] key, byte[] connectionData, byte[] hostConnectionData, bool isSecure = false,
+        string password = null)
     {
         try
         {
             EnsureNetworkManager();
             Transport.SetClientRelayData(ipv4Address, port, allocationId, key, connectionData,
                 hostConnectionData, isSecure);
+            NetworkManager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(password ?? string.Empty);
             bool started = NetworkManager.StartClient();
             SessionStateChanged?.Invoke(started);
             if (!started)
@@ -134,6 +141,41 @@ public sealed class NetworkSessionManager : MonoBehaviour
         Transport.SetConnectionData(address, port);
     }
 
+    private void ConfigureApproval(string expectedPassword)
+    {
+        if (NetworkManager == null)
+            return;
+
+        NetworkManager.NetworkConfig.ConnectionApproval = true;
+        NetworkManager.ConnectionApprovalCallback = (request, response) =>
+        {
+            string suppliedPassword = Encoding.UTF8.GetString(request.Payload ?? Array.Empty<byte>());
+            bool approved = string.Equals(suppliedPassword, expectedPassword ?? string.Empty);
+
+            NetworkManager.NetworkConfig.ConnectionData = Array.Empty<byte>();
+            response.Approved = approved;
+            response.Reason = approved ? string.Empty : "Password stanza non valida.";
+            response.CreatePlayerObject = false;
+        };
+    }
+
+    private void OnClientDisconnectCallback(ulong clientId)
+    {
+        if (NetworkManager == null)
+            return;
+
+        if (NetworkManager.IsHost)
+            HostConnectionLost?.Invoke("Un giocatore ha abbandonato la partita.");
+        else
+            HostConnectionLost?.Invoke("Connessione persa. L'Host potrebbe aver chiuso la partita.");
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (NetworkManager != null && NetworkManager.IsListening)
+            NetworkManager.Shutdown();
+    }
+
     private void EnsureNetworkManager()
     {
         if (NetworkManager == null)
@@ -157,6 +199,8 @@ public sealed class NetworkSessionManager : MonoBehaviour
             NetworkManager.NetworkConfig = new NetworkConfig();
 
         NetworkManager.NetworkConfig.NetworkTransport = Transport;
+        NetworkManager.OnClientDisconnectCallback -= OnClientDisconnectCallback;
+        NetworkManager.OnClientDisconnectCallback += OnClientDisconnectCallback;
     }
 
     private void ReportError(string message)

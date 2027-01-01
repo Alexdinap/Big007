@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System;
+using UnityEngine.EventSystems;
 
-public class PlayerItemView : MonoBehaviour
+public class PlayerItemView : MonoBehaviour, IPointerClickHandler
 {
     [Header("Refs")]
     [SerializeField] private TMP_Text playerNameText;
@@ -95,5 +96,15 @@ public class PlayerItemView : MonoBehaviour
     public void Select()
     {
         onSelected?.Invoke(playerId);
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        Select();
+    }
+
+    private void OnDestroy()
+    {
+        onSelected = null;
     }
 }

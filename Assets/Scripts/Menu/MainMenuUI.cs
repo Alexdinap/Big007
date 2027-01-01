@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using System.Collections;
+using System.Linq;
 using TMPro;
 
 public class MainMenuUI : MonoBehaviour
@@ -74,6 +75,10 @@ public class MainMenuUI : MonoBehaviour
 
     void Start()
     {
+        Screen.sleepTimeout = SleepTimeout.SystemSetting;
+        if (mainMenuNameInput) mainMenuNameInput.characterLimit = 16;
+        if (settingsNameInput) settingsNameInput.characterLimit = 16;
+
         // Panels
         if (LanguagePanel)   LanguagePanel.SetActive(false);
         if (LanguageOverlay) LanguageOverlay.SetActive(false);
@@ -153,7 +158,7 @@ public class MainMenuUI : MonoBehaviour
 
     public void OnPlayerNameChanged(string value)
     {
-        value = value.Trim();
+        value = new string(value.Trim().Where(char.IsLetterOrDigit).Take(16).ToArray());
 
         if (string.IsNullOrEmpty(value))
             return;

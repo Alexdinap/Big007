@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class HostMenuUI : MonoBehaviour
 {
@@ -33,6 +34,7 @@ public class HostMenuUI : MonoBehaviour
 
     void Start()
     {
+        if (passwordInput) passwordInput.characterLimit = 32;
         if (totalPlayersSlider)
         {
             totalPlayersSlider.minValue = minPlayers;
@@ -46,6 +48,12 @@ public class HostMenuUI : MonoBehaviour
         }
 
         UpdateUI();
+    }
+
+    void Update()
+    {
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            Back();
     }
 
     // SLIDER → chiama questo metodo

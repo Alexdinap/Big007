@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class JoinMenuUI : MonoBehaviour
 {
@@ -16,6 +17,16 @@ public class JoinMenuUI : MonoBehaviour
     void Start()
     {
         if (errorPopup) errorPopup.SetActive(false);
+        if (lobbyCodeInput) lobbyCodeInput.characterLimit = 12;
+        if (passwordInput) passwordInput.characterLimit = 32;
+        if (addressInput) addressInput.characterLimit = 64;
+        if (portInput) portInput.characterLimit = 5;
+    }
+
+    void Update()
+    {
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            Back();
     }
 
     public async void JoinMatch()
@@ -37,7 +48,7 @@ public class JoinMenuUI : MonoBehaviour
             if (session == null)
                 session = new GameObject("NetworkSessionManager").AddComponent<NetworkSessionManager>();
 
-            if (session.StartLanClient(address, port))
+            if (session.StartLanClient(address, port, passwordInput ? passwordInput.text : null))
             {
                 MatchSettings.isHost = false;
                 MatchSettings.botCount = 0;

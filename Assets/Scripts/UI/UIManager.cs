@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using System.Linq;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
 
 public class UIManager : MonoBehaviour
 {
@@ -19,6 +20,7 @@ public class UIManager : MonoBehaviour
     public TextMeshProUGUI actionInfoLabel;
     public GameObject actionInfoPanel;
     public Button btnLeaveMatch;
+    public Button btnMute;
     public GameObject leaveMatchConfirmPanel;
     public Button btnCancelLeaveMatch;
     public Button btnConfirmLeaveMatch;
@@ -43,6 +45,7 @@ public class UIManager : MonoBehaviour
 
     [Header("Shoot Selection")]
     public int pendingTargetId = -1;
+    private bool timerTickPlayed;
 
     [Header("Death Panel")]
     public GameObject DeathPanel;
@@ -72,16 +75,21 @@ public class UIManager : MonoBehaviour
 
     void Start()
     {
+        Screen.sleepTimeout = SleepTimeout.NeverSleep;
         if (popupPanel) popupPanel.SetActive(false);
         if (actionInfoLabel) actionInfoLabel.text = "";
         if (actionInfoPanel) actionInfoPanel.SetActive(false);
         if (leaveMatchConfirmPanel) leaveMatchConfirmPanel.SetActive(false);
         if (btnLeaveMatch)
             btnLeaveMatch.onClick.AddListener(ShowLeaveMatchConfirm);
+        if (btnMute)
+            btnMute.onClick.AddListener(ToggleMute);
         if (btnCancelLeaveMatch)
             btnCancelLeaveMatch.onClick.AddListener(CancelLeaveMatch);
         if (btnConfirmLeaveMatch)
             btnConfirmLeaveMatch.onClick.AddListener(ConfirmLeaveMatch);
+
+        EnsureMobileInputFields();
 
         if (shootList != null)
             shootList.gameObject.SetActive(false);
@@ -93,7 +101,18 @@ public class UIManager : MonoBehaviour
     // --------------------------------------------------------------
     // REFRESH
     // --------------------------------------------------------------
-    void Update() => RefreshUI();
+    void Update()
+    {
+        RefreshUI();
+
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            if (leaveMatchConfirmPanel && leaveMatchConfirmPanel.activeSelf)
+                CancelLeaveMatch();
+            else
+                ShowLeaveMatchConfirm();
+        }
+    }
 
     public void RefreshUI()
     {
@@ -146,6 +165,16 @@ public class UIManager : MonoBehaviour
         }
 
         float timer01 = gameManager.GetTimer01();
+        if (timer01 <= 0.30f && !timerTickPlayed)
+        {
+            timerTickPlayed = true;
+            AudioManager.Instance?.PlayTimerTick();
+        }
+        else if (timer01 > 0.30f)
+        {
+            timerTickPlayed = false;
+        }
+
         if (timerBar)
         {
             timerBar.fillAmount = timer01;
@@ -283,6 +312,12 @@ public class UIManager : MonoBehaviour
             leaveMatchConfirmPanel.SetActive(false);
     }
 
+    public void ToggleMute()
+    {
+        if (AudioManager.Instance)
+            AudioManager.Instance.ToggleMute();
+    }
+
     public void ConfirmLeaveMatch()
     {
         if (leaveMatchConfirmPanel)
@@ -292,7 +327,19 @@ public class UIManager : MonoBehaviour
         if (session)
             _ = session.ShutdownAsync();
 
+        var lobbyService = FindFirstObjectByType<RelayLobbyService>(UnityEngine.FindObjectsInactive.Include);
+        if (lobbyService)
+            _ = lobbyService.LeaveSessionAsync();
+
         SceneManager.LoadScene("MainMenu");
+    }
+
+    private void OnDestroy()
+    {
+        if (btnLeaveMatch) btnLeaveMatch.onClick.RemoveListener(ShowLeaveMatchConfirm);
+        if (btnCancelLeaveMatch) btnCancelLeaveMatch.onClick.RemoveListener(CancelLeaveMatch);
+        if (btnConfirmLeaveMatch) btnConfirmLeaveMatch.onClick.RemoveListener(ConfirmLeaveMatch);
+        if (btnMute) btnMute.onClick.RemoveListener(ToggleMute);
     }
 
     public void RestartGame()
@@ -351,6 +398,16 @@ public class UIManager : MonoBehaviour
     private void Safe(Button b, bool s)
     {
         if (b != null) b.gameObject.SetActive(s);
+    }
+
+    private void EnsureMobileInputFields()
+    {
+        var fields = FindObjectsByType<TMP_InputField>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None);
+        foreach (var field in fields)
+        {
+            if (field.characterLimit <= 0)
+                field.characterLimit = field.contentType == TMP_InputField.ContentType.Password ? 32 : 64;
+        }
     }
     public void ShowDeathScreen()
     {

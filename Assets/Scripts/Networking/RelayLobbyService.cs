@@ -45,6 +45,27 @@ public sealed class RelayLobbyService : MonoBehaviour
             Instance = null;
     }
 
+    private void OnApplicationQuit()
+    {
+        StopHeartbeat();
+        if (NetworkSessionManager.Instance != null)
+            _ = NetworkSessionManager.Instance.ShutdownAsync();
+
+        if (CurrentLobby != null)
+        {
+            try
+            {
+                if (IsHost)
+                    _ = Lobbies.Instance.DeleteLobbyAsync(CurrentLobby.Id);
+                else
+                    _ = Lobbies.Instance.RemovePlayerAsync(CurrentLobby.Id, AuthenticationService.Instance.PlayerId);
+            }
+            catch
+            {
+            }
+        }
+    }
+
     public async Task<bool> CreateRelayHostAsync(int maxPlayers, string lobbyName, string password = null)
     {
         if (IsBusy)
@@ -141,7 +162,8 @@ public sealed class RelayLobbyService : MonoBehaviour
                     allocation.Key,
                     allocation.ConnectionData,
                     allocation.HostConnectionData,
-                    endpoint.Secure))
+                    endpoint.Secure,
+                    password))
             {
                 await LeaveSessionAsync();
                 return false;

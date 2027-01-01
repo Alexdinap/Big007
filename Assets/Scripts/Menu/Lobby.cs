@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class Lobby : MonoBehaviour
 {
@@ -25,6 +26,12 @@ public class Lobby : MonoBehaviour
 
         if (statusText)
             statusText.text = isHost ? "Host" : "Client";
+    }
+
+    void Update()
+    {
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            Quit();
     }
 
     public void StartMatch()

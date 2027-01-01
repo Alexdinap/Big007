@@ -32,6 +32,8 @@ public class GameManager : MonoBehaviour
 
 
     private UIManager ui;   // riferimento all’UI Manager
+    private int turnNumber = 1;
+    public int TurnNumber => turnNumber;
 
     void Start()
     {
@@ -289,12 +291,27 @@ public class GameManager : MonoBehaviour
         {
             var action = actions.FirstOrDefault(a => a.playerId == p.id);
             if (action == null)
+            {
+                p.lastTurnStatus = "Vulnerabile";
                 continue;
+            }
 
             p.consecutiveProtects = action.action == ActionType.Protect
                 ? p.consecutiveProtects + 1
                 : 0;
+
+            p.lastTurnStatus = action.action switch
+            {
+                ActionType.Protect => "Parato",
+                ActionType.Reload => "Ricarica",
+                ActionType.Stall => "Stallo",
+                ActionType.Shoot => "Sparato",
+                _ => "In attesa"
+            };
         }
+
+        if (AudioManager.Instance)
+            AudioManager.Instance.PlayTurn();
 
         var shots = actions.Where(a => a.action == ActionType.Shoot).ToList();
         foreach (var shot in shots)
@@ -307,6 +324,9 @@ public class GameManager : MonoBehaviour
             if (ammo <= 0)
             {
                 tableManager.PlayClick(shooter.playerId);
+                shooter.lastTurnStatus = "Click!";
+                AudioManager.Instance?.PlayEmpty();
+                AudioManager.Instance?.Vibrate();
                 ui?.ShowActionInfo($"{shooter.playerName}: CLICK!");
                 Debug.Log($"[CLICK A VUOTO] {shooter.playerName}");
                 continue;
@@ -322,20 +342,27 @@ public class GameManager : MonoBehaviour
                 shooter.ammoBase--;
 
             tableManager.PlayShoot(shooter.playerId, target.playerId);
+            AudioManager.Instance?.PlayShoot();
+            AudioManager.Instance?.Vibrate();
 
             var targetAction = actions.FirstOrDefault(a => a.playerId == target.id);
             if (targetAction != null && targetAction.action == ActionType.Protect)
             {
                 targetAction.protectedSuccessfully = true;
                 tableManager.PlayProtect(target.playerId);
+                AudioManager.Instance?.PlayShieldBlock();
+                target.lastTurnStatus = "Parato";
                 ui?.ShowActionInfo($"{target.playerName} ha parato il colpo!");
             }
             else
             {
                 target.lives = Mathf.Max(0, target.lives - 1);
+                AudioManager.Instance?.PlayHit();
+                AudioManager.Instance?.Vibrate();
                 if (target.lives <= 0)
                 {
                     target.isAlive = false;
+                    target.lastTurnStatus = "Eliminato";
                     ui?.ShowActionInfo($"{target.playerName} è stato eliminato!");
 
                     if (target.playerId == localPlayerId)
@@ -343,6 +370,7 @@ public class GameManager : MonoBehaviour
                 }
                 else
                 {
+                    target.lastTurnStatus = "Colpo subito";
                     ui?.ShowActionInfo($"{target.playerName} perde una vita ({target.lives} rimaste)");
                 }
             }
@@ -356,6 +384,9 @@ public class GameManager : MonoBehaviour
             int currentAmmo = p.ammoBase + p.ammoExtra;
             if (currentAmmo < MatchSettings.maxAmmo)
                 p.ammoExtra++;
+
+            p.lastTurnStatus = "Ricarica";
+            AudioManager.Instance?.PlayReload();
         }
 
         foreach (var a in actions.Where(a => a.action == ActionType.Stall))
@@ -367,6 +398,7 @@ public class GameManager : MonoBehaviour
 
         PassGunToNextAlive();
         ShowTurnSummary();
+        turnNumber++;
 
         if (!CheckVictory())
             BeginRound();

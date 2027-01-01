@@ -15,6 +15,7 @@ public class PlayerListUI : MonoBehaviour
     public PlayerItemView playerItemPrefab;     // Prefab NUOVO
 
     private readonly Dictionary<int, PlayerItemView> _items = new();
+    private int pendingTargetId = -1;
 
     private void Awake()
     {
@@ -46,6 +47,11 @@ public class PlayerListUI : MonoBehaviour
         {
             var item = Instantiate(playerItemPrefab, contentRoot);
             item.name = $"PlayerItem_{p.id}";
+            item.SetData(p.playerName, p.isAlive, p.hasGun,
+                p.isAlive ? "Vivo" : "Eliminato",
+                p.lives, p.ammoBase + p.ammoExtra,
+                MatchSettings.publicAmmo, p.id == gameManager.humanPlayerId,
+                p.id, SelectTarget);
             _items[p.id] = item;
         }
 
@@ -65,8 +71,25 @@ public class PlayerListUI : MonoBehaviour
             if (!_items.TryGetValue(p.id, out var view)) continue;
 
             string status = p.isAlive ? "Vivo" : "Eliminato";
-            view.SetData(p.playerName, p.isAlive, p.hasGun, status);
+            view.SetData(p.playerName, p.isAlive, p.hasGun, status,
+                p.lives, p.ammoBase + p.ammoExtra,
+                MatchSettings.publicAmmo, p.id == gameManager.humanPlayerId,
+                p.id, SelectTarget);
+            view.SetSelected(p.id == pendingTargetId);
         }
+    }
+
+    private void SelectTarget(int id)
+    {
+        var human = gameManager.players.FirstOrDefault(p => p.id == gameManager.humanPlayerId);
+        var target = gameManager.players.FirstOrDefault(p => p.id == id);
+        if (human == null || target == null || !human.hasGun || !target.isAlive ||
+            id == gameManager.humanPlayerId)
+            return;
+
+        pendingTargetId = id;
+        gameManager.SelectTargetFromPlayerList(id);
+        RefreshList();
     }
     /*public void ForceRefreshShootTargets()
     {

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System;
 
 public class PlayerItemView : MonoBehaviour
 {
@@ -8,6 +9,12 @@ public class PlayerItemView : MonoBehaviour
     [SerializeField] private TMP_Text playerNameText;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private Image background;
+    [SerializeField] private TMP_Text hpText;
+    [SerializeField] private TMP_Text ammoText;
+    [SerializeField] private Image selectedOutline;
+
+    private int playerId;
+    private Action<int> onSelected;
 
     // --------------------------------------------------------------------
     //  ASSICURA CHE I RIFERIMENTI CI SIANO (AUTO-RICERCA)
@@ -48,25 +55,45 @@ public class PlayerItemView : MonoBehaviour
     // --------------------------------------------------------------------
     //  CHIAMATO DA PlayerListUI
     // --------------------------------------------------------------------
-    public void SetData(string name, bool isAlive, bool hasGun, string statusTextValue)
+    public void SetData(string name, bool isAlive, bool hasGun, string statusTextValue,
+        int lives, int ammo, bool publicAmmo, bool isLocal, int id, Action<int> selected)
     {
         EnsureRefs();
+        playerId = id;
+        onSelected = selected;
 
         if (playerNameText)
-            playerNameText.text = name;
+            playerNameText.text = isLocal ? $"{name} (Tu)" : name;
 
         if (statusText)
             statusText.text = statusTextValue;
+
+        if (hpText)
+            hpText.text = $"{Mathf.Max(0, lives)} HP";
+
+        if (ammoText)
+            ammoText.text = publicAmmo ? $"Ammo {ammo}/5" : "";
 
         // COLORE SFONDO CELLA (priorità: pistola > morto > vivo)
         if (background)
         {
             if (hasGun)
-                background.color = Color.white;          // ha la pistola
+                background.color = new Color(0.18f, 0.13f, 0.08f, 0.92f);
             else if (!isAlive)
-                background.color = Color.red;         // morto
+                background.color = new Color(0.18f, 0.08f, 0.08f, 0.92f);
             else
-                background.color = Color.green;        // vivo
+                background.color = new Color(0.10f, 0.13f, 0.16f, 0.88f);
         }
+    }
+
+    public void SetSelected(bool selected)
+    {
+        if (selectedOutline)
+            selectedOutline.enabled = selected;
+    }
+
+    public void Select()
+    {
+        onSelected?.Invoke(playerId);
     }
 }

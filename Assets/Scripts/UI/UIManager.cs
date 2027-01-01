@@ -18,6 +18,10 @@ public class UIManager : MonoBehaviour
     public TextMeshProUGUI gunHolderLabel;
     public TextMeshProUGUI actionInfoLabel;
     public GameObject actionInfoPanel;
+    public Button btnLeaveMatch;
+    public GameObject leaveMatchConfirmPanel;
+    public Button btnCancelLeaveMatch;
+    public Button btnConfirmLeaveMatch;
 
     [Header("Popup")]
     public GameObject popupPanel;
@@ -71,6 +75,13 @@ public class UIManager : MonoBehaviour
         if (popupPanel) popupPanel.SetActive(false);
         if (actionInfoLabel) actionInfoLabel.text = "";
         if (actionInfoPanel) actionInfoPanel.SetActive(false);
+        if (leaveMatchConfirmPanel) leaveMatchConfirmPanel.SetActive(false);
+        if (btnLeaveMatch)
+            btnLeaveMatch.onClick.AddListener(ShowLeaveMatchConfirm);
+        if (btnCancelLeaveMatch)
+            btnCancelLeaveMatch.onClick.AddListener(CancelLeaveMatch);
+        if (btnConfirmLeaveMatch)
+            btnConfirmLeaveMatch.onClick.AddListener(ConfirmLeaveMatch);
 
         if (shootList != null)
             shootList.gameObject.SetActive(false);
@@ -117,8 +128,7 @@ public class UIManager : MonoBehaviour
             if (btnShoot)
                 btnShoot.interactable = true;
 
-            if (!shootList.gameObject.activeSelf)
-                OpenShootTargetsPanel();
+            CloseShootTargetsPanel();
         }
         else
         {
@@ -259,6 +269,30 @@ public class UIManager : MonoBehaviour
         gameManager.UpdateHumanChoice(ActionType.Shoot, pendingTargetId);
         ShowActionInfo($"Hai scelto di sparare a {gameManager.players[pendingTargetId].playerName}.");
         CloseShootTargetsPanel();
+    }
+
+    public void ShowLeaveMatchConfirm()
+    {
+        if (leaveMatchConfirmPanel)
+            leaveMatchConfirmPanel.SetActive(true);
+    }
+
+    public void CancelLeaveMatch()
+    {
+        if (leaveMatchConfirmPanel)
+            leaveMatchConfirmPanel.SetActive(false);
+    }
+
+    public void ConfirmLeaveMatch()
+    {
+        if (leaveMatchConfirmPanel)
+            leaveMatchConfirmPanel.SetActive(false);
+
+        var session = FindFirstObjectByType<NetworkSessionManager>(UnityEngine.FindObjectsInactive.Include);
+        if (session)
+            _ = session.ShutdownAsync();
+
+        SceneManager.LoadScene("MainMenu");
     }
 
     public void RestartGame()

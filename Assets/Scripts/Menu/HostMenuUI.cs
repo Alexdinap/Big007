@@ -26,6 +26,9 @@ public class HostMenuUI : MonoBehaviour
     public Slider livesSlider;
     public Toggle randomGunPassToggle;
     public TMP_Text randomGunPassLabel;
+    public Toggle onlineModeToggle;
+    public Toggle publicAmmoToggle;
+    public TMP_Text statusText;
 
 
     void Start()
@@ -101,7 +104,7 @@ public class HostMenuUI : MonoBehaviour
         removeBotButton.interactable = botCount > 0;
     }
 
-    public void CreateMatch()
+    public async void CreateMatch()
     {
         MatchSettings.isHost = true;
         MatchSettings.totalSlots = totalSlots;
@@ -113,7 +116,46 @@ public class HostMenuUI : MonoBehaviour
         MatchSettings.randomGunPass = randomGunPassToggle
             ? randomGunPassToggle.isOn
             : false;
+        MatchSettings.publicAmmo = publicAmmoToggle
+            ? publicAmmoToggle.isOn
+            : false;
+        MatchSettings.networkMode = onlineModeToggle && onlineModeToggle.isOn
+            ? MatchSettings.NetworkMode.Online
+            : MatchSettings.NetworkMode.Lan;
 
+        if (MatchSettings.networkMode == MatchSettings.NetworkMode.Lan)
+        {
+            var session = NetworkSessionManager.Instance;
+            if (session == null)
+                session = new GameObject("NetworkSessionManager").AddComponent<NetworkSessionManager>();
+
+            if (!session.StartLanHost(7777))
+            {
+                if (statusText) statusText.text = "Impossibile avviare host LAN.";
+                return;
+            }
+
+            MatchSettings.lobbyCode = string.Empty;
+            SceneManager.LoadScene("Lobby");
+            return;
+        }
+
+        RelayLobbyService lobbyService = RelayLobbyService.Instance;
+        if (lobbyService == null)
+        {
+            lobbyService = new GameObject("RelayLobbyService").AddComponent<RelayLobbyService>();
+        }
+
+        if (!await lobbyService.CreateRelayHostAsync(totalSlots,
+                string.IsNullOrWhiteSpace(PlayerProfile.PlayerName)
+                    ? "Room"
+                    : $"{PlayerProfile.PlayerName}'s Room",
+                MatchSettings.roomPassword))
+        {
+            return;
+        }
+
+        MatchSettings.lobbyCode = lobbyService.LobbyCode;
         SceneManager.LoadScene("Lobby");
     }
 

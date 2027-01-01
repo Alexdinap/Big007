@@ -761,9 +761,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26f703efa01b966488983eb0abd0b538, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JoinMenuUI
+  lobbyCodeInput: {fileID: 0}
   passwordInput: {fileID: 1650118226}
   errorPopup: {fileID: 663208291}
   errorText: {fileID: 1067753056}
+  addressInput: {fileID: 0}
+  portInput: {fileID: 0}
+  onlineModeToggle: {fileID: 0}
 --- !u!4 &866665931
 Transform:
   m_ObjectHideFlags: 0

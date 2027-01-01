@@ -505,8 +505,17 @@ public class GameManager : MonoBehaviour
             return;
 
         selectedTargetId = target.id;
-        //target da evidenziare
+        ui?.SetPendingTarget(target.id);
 
         Debug.Log("Target selezionato: " + target.playerName);
+    }
+
+    public void SelectTargetFromPlayerList(int targetId)
+    {
+        var target = players.FirstOrDefault(p => p.id == targetId);
+        if (target == null || !target.isAlive)
+            return;
+
+        OnPlayerClicked(target);
     }
 }

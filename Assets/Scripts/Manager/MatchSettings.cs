@@ -10,4 +10,7 @@ public static class MatchSettings
     public static bool publicAmmo = false;
     public static bool randomGunPass = false;
     public static string roomPassword;
+    public static string lobbyCode;
+    public enum NetworkMode { Lan, Online }
+    public static NetworkMode networkMode = NetworkMode.Lan;
 }

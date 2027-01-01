@@ -4291,6 +4291,13 @@ MonoBehaviour:
   removeBotButton: {fileID: 258773544}
   sliderValueLabel: {fileID: 1250311006}
   totalPlayersSlider: {fileID: 2136963770}
+  livesValueLabel: {fileID: 0}
+  livesSlider: {fileID: 0}
+  randomGunPassToggle: {fileID: 0}
+  randomGunPassLabel: {fileID: 0}
+  onlineModeToggle: {fileID: 0}
+  publicAmmoToggle: {fileID: 0}
+  statusText: {fileID: 0}
 --- !u!4 &1552049855
 Transform:
   m_ObjectHideFlags: 0

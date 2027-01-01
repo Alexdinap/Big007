@@ -1102,6 +1102,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Lobby
   StartButton: {fileID: 1955789429}
   QuitButton: {fileID: 48791804}
+  lobbyCodeLabel: {fileID: 0}
+  statusText: {fileID: 0}
 --- !u!114 &1981319362
 MonoBehaviour:
   m_ObjectHideFlags: 0
